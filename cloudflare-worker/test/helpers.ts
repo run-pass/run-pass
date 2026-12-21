@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, vi } from 'vitest'
+import { locationCacheKey } from '../src/locationCache'
 import { resetEventsJsonCache } from '../src/locationMapping'
 
 export function eventFeature(eventname = 'bushy', longitude = -1.25, latitude = 51.5) {
@@ -101,8 +102,9 @@ export function mockRouteResponses(mid = 'mid-1') {
 
 /** Serves only the responses a test registers, and fails if any go unused. */
 export function installFetchMock() {
-  beforeEach(() => {
+  beforeEach(async () => {
     resetEventsJsonCache()
+    await caches.default.delete(locationCacheKey('bushy'))
     mockedFetchResponses = []
     vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
       const url = typeof input === 'string'

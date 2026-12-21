@@ -6,12 +6,13 @@ import { pass } from './assets/pass'
 import wwdr from './assets/wwdr.pem'
 import type { Env } from './bindings'
 import { buildGoogleWalletSaveLink, getGoogleWalletConfig } from './googleWallet'
-import { getEventsJson } from './locationMapping'
+import { EVENTS_CACHE_TTL_SECONDS, getEventsJson, toPickerEvents } from './locationMapping'
 import { BadRequestError, parsePassRequest } from './passRequest'
 import {
   resolvePassLocationsForPass,
   toApplePassLocation,
 } from './routeCoordinates'
+import { getSignerKey } from './signerKey'
 
 type AppBindings = {
   Bindings: Env
@@ -52,8 +53,7 @@ app.get('/passbook', async c => {
     {
       wwdr,
       signerCert: c.env.SIGNER_CERT,
-      signerKey: c.env.SIGNER_KEY,
-      signerKeyPassphrase: c.env.SIGNER_KEY_PASSPHRASE,
+      ...getSignerKey(c.env),
     },
     {
       serialNumber: crypto.randomUUID(),
@@ -94,25 +94,17 @@ app.get('/google-wallet', async c => {
 app.get('/events.json', async c => {
   const { data, etag } = await getEventsJson()
   const reqEtag = c.req.header('if-none-match')
-
-  if (etag && reqEtag === etag) {
-    return new Response(null, {
-      status: 304,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        ...(etag ? { ETag: etag } : {}),
-      },
-    })
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': `public, max-age=${EVENTS_CACHE_TTL_SECONDS}`,
+    ...(etag ? { ETag: etag } : {}),
   }
 
-  return new Response(JSON.stringify(data), {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      ...(etag ? { ETag: etag } : {}),
-    },
-  })
+  if (etag && reqEtag === etag) {
+    return new Response(null, { status: 304, headers })
+  }
+
+  return Response.json(toPickerEvents(data), { headers })
 })
 
 app.onError((err, c) => {

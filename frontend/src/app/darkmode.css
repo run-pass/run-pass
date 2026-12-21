@@ -36,6 +36,123 @@ input, select, textarea, .form-control, .form-select {
   color: #fff !important;
 }
 
+.btn-link {
+  color: #0d6efd !important;
+}
+
+header {
+  margin-top: 10px;
+}
+
+section {
+  margin-top: 24px;
+  margin-bottom: 24px;
+}
+
+.submit-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.modal-content {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.after-pass {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 32px 24px;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+/* Auto margins centre the note, but still let it scroll on short screens. */
+.after-pass > :first-child {
+  margin-top: auto;
+  margin-bottom: 16px;
+}
+
+.after-pass > :last-child {
+  margin-top: 8px;
+  margin-bottom: auto;
+}
+
+.after-pass-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+footer {
+  margin-top: 32px;
+  margin-bottom: 24px;
+  font-size: 0.875rem;
+}
+
+.section-heading {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.step-label {
+  margin-left: 4px;
+  color: #6c757d;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.step-label-required {
+  color: #0a58ca;
+}
+
+@media (prefers-color-scheme: dark) {
+  .step-label {
+    color: #8b949e;
+  }
+
+  .step-label-required {
+    color: #8ab4f8;
+  }
+}
+
+.section-help {
+  margin-bottom: 8px;
+}
+
+/* The input rule above also blanks radios, so draw the selected state again. */
+.form-check-input:checked {
+  background: radial-gradient(circle, #fff 30%, #0d6efd 35%) !important;
+  border-color: #0d6efd !important;
+}
+
+fieldset .form-check {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.chosen-parkruns {
+  margin-top: 8px;
+}
+
+.chosen-parkruns .btn-link {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-link {
+    color: #6ea8fe !important;
+  }
+}
+
 .btn-outline-secondary {
   border-color: #888 !important;
 }
@@ -69,6 +186,7 @@ input, select, textarea, .form-control, .form-select {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
 }
 
@@ -92,4 +210,9 @@ input, select, textarea, .form-control, .form-select {
 .google-wallet-button:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
+}
+
+/* The input rule above would otherwise cover the first letter of the placeholder. */
+input[role="combobox"] {
+  background: transparent !important;
 }
