@@ -54,6 +54,41 @@ section {
   justify-content: flex-end;
 }
 
+.modal-content {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.after-pass {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 32px 24px;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+
+/* Auto margins centre the note, but still let it scroll on short screens. */
+.after-pass > :first-child {
+  margin-top: auto;
+  margin-bottom: 16px;
+}
+
+.after-pass > :last-child {
+  margin-top: 8px;
+  margin-bottom: auto;
+}
+
+.after-pass-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 footer {
   margin-top: 32px;
   margin-bottom: 24px;

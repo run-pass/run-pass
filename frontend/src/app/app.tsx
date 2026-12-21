@@ -1,10 +1,12 @@
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
-import { Button, Container, Form, FormControl, InputGroup } from "react-bootstrap";
+import { Button, Container, Form, FormControl, InputGroup, Modal } from "react-bootstrap";
 import Select from "react-select";
 import { ADULT_SERIES, JUNIOR_SERIES, MAX_LOCATIONS, sortByDistanceFromMe } from "./parkruns";
 import "./darkmode.css";
 import { API_BASE } from "../apiBase";
+
+const SITE_URL = "https://getrunpass.com";
 
 type ParkrunChoice = "nearest" | "nearest-junior" | "manual";
 
@@ -18,6 +20,8 @@ export function App() {
     const [parkrunChoice, setParkrunChoice] = useState<ParkrunChoice>(undefined);
     const latestChoice = useRef<ParkrunChoice>(undefined);
     const [isLocating, setIsLocating] = useState(false);
+    const [isPassRequested, setIsPassRequested] = useState(false);
+    const [isLinkCopied, setIsLinkCopied] = useState(false);
     const [locationUnavailable, setLocationUnavailable] = useState(!navigator.geolocation);
 
     useEffect(() => {
@@ -112,9 +116,29 @@ export function App() {
     }
 
     const goToPass = () => {
+        // The pass opens or downloads on top of the page, so this is what they come back to.
+        setIsPassRequested(true);
+        setIsLinkCopied(false);
         const locations: string = selectedLocations.map(d => d.properties.eventname).join("&locations=");
         console.log(`${API_BASE}/passbook?barcode=A${parkRunId}` + (name ? `&name=${name}` : "") + (locations ? `&locations=${locations}` : ""))
         window.location.href = `${API_BASE}/passbook?barcode=A${parkRunId}` + (name ? `&name=${name}` : "") + (locations ? `&locations=${locations}` : "")
+    }
+
+    // Opens the phone's share menu, or copies the link in browsers without one.
+    const shareSite = async () => {
+        try {
+            if (navigator.share) {
+                await navigator.share({ title: "getrunpass.com", url: SITE_URL });
+            } else {
+                await navigator.clipboard.writeText(SITE_URL);
+                setIsLinkCopied(true);
+            }
+        } catch (e) {
+            // Closing the share menu without picking anything also lands here.
+            if (e.name !== "AbortError") {
+                console.error("Error sharing:", e);
+            }
+        }
     }
 
     // Custom styles for react-select to support dark mode
@@ -257,6 +281,18 @@ export function App() {
                     Issues or feedback? <a target="_blank" href="https://github.com/run-pass/run-pass/issues/new">Create an issue on GitHub</a> or <a target="_blank" href="mailto:billy.trend@gmail.com">send me an email</a>.
                 </footer>
             </Container >
+            <Modal fullscreen show={isPassRequested} onHide={() => setIsPassRequested(false)} aria-labelledby="after-pass-title">
+                <Modal.Body className="after-pass">
+                    <h2 id="after-pass-title">Thanks, enjoy your runpass!</h2>
+                    <p>If you have any suggestions, <a target="_blank" href="mailto:billy.trend@gmail.com">let me know</a>.</p>
+                    <p>Please also check out my other project, <a target="_blank" rel="noopener" href="https://dailycryptic.com">Daily Cryptic</a>, a small daily crossword.</p>
+                    <div className="after-pass-actions">
+                        <Button variant="outline-secondary" onClick={() => setIsPassRequested(false)}>Go back</Button>
+                        <Button variant="outline-secondary" onClick={shareSite}>Share getrunpass.com</Button>
+                        {isLinkCopied && <span role="status">Link copied</span>}
+                    </div>
+                </Modal.Body>
+            </Modal>
 
         </div >
     );
