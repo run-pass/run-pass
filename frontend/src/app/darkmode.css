@@ -62,9 +62,30 @@ footer {
   margin-bottom: 4px;
 }
 
-.section-heading span {
-  font-size: 1rem;
-  font-weight: 400;
+.step-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border: 1px solid #6c757d;
+  border-radius: 999px;
+  color: #5c636a;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  vertical-align: middle;
+}
+
+.step-badge-required {
+  border-color: #0d6efd;
+  background: #0d6efd;
+  color: #fff;
+}
+
+@media (prefers-color-scheme: dark) {
+  .step-badge:not(.step-badge-required) {
+    border-color: #8b949e;
+    color: #b1bac4;
+  }
 }
 
 .section-help {

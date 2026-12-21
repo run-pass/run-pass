@@ -169,7 +169,7 @@ export function App() {
                     </p>
                 </header>
                 <section>
-                    <label className="section-heading" htmlFor="parkrun-id">Your parkrun ID <span>(required)</span></label>
+                    <label className="section-heading" htmlFor="parkrun-id">Your parkrun ID <span className="step-badge step-badge-required">Required</span></label>
                     <p className="section-help" id="parkrun-id-help">
                         The number after the letter "A" below your barcode. Can't find it? parkrun has <a target="_blank" href="https://support.parkrun.com/hc/en-us/articles/205632182-2-1-How-do-I-access-my-parkrun-profile">instructions</a>.
                     </p>
@@ -187,7 +187,7 @@ export function App() {
                     </InputGroup>
                 </section>
                 <section>
-                    <label className="section-heading" htmlFor="name">Name on pass <span>(optional)</span></label>
+                    <label className="section-heading" htmlFor="name">Name on pass <span className="step-badge">Optional</span></label>
                     <p className="section-help" id="name-help">Useful if you keep more than one pass on your phone.</p>
                     <FormControl
                         id="name"
@@ -199,7 +199,7 @@ export function App() {
                 </section>
                 <section>
                     <fieldset>
-                        <legend className="section-heading">Show pass on home screen <span>(optional)</span></legend>
+                        <legend className="section-heading">Show pass on home screen <span className="step-badge">Optional</span></legend>
                         {!locationUnavailable && (
                             <>
                                 <p className="section-help">Your pass can appear by itself when you arrive, so you don't have to look for it.</p>
