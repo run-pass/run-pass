@@ -1,6 +1,7 @@
 import { SELF } from 'cloudflare:test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { resetEventsJsonCache } from '../src/locationMapping'
+import { locationCacheKey } from '../src/locationCache'
+import { getEventsJson, resetEventsJsonCache } from '../src/locationMapping'
 import {
   extractMapFromCourseHtml,
   parseKmlRouteMetadata,
@@ -107,8 +108,9 @@ function mockRouteResponses(mid = 'mid-1') {
   })
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   resetEventsJsonCache()
+  await caches.default.delete(locationCacheKey('bushy'))
   mockedFetchResponses = []
   vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
     const url = typeof input === 'string'
@@ -199,7 +201,7 @@ describe('route location parsing in the Workers runtime', () => {
       return new Response('missing mock response', { status: 404 })
     }
 
-    const locations = await resolvePassLocationsForPass(['missing', 'bushy'], eventsJson([event]), routeFetch)
+    const locations = await resolvePassLocationsForPass(['missing', 'constructor', '__proto__', 'bushy'], eventsJson([event]), routeFetch)
 
     expect(locations).toHaveLength(1)
     expect(locations[0].source).toBe('finish')
@@ -208,6 +210,43 @@ describe('route location parsing in the Workers runtime', () => {
       latitude: 51.9,
       relevantText: 'bushy parkrun',
     })
+  })
+
+  it('ignores a damaged cache entry', async () => {
+    const damaged = new Response('not json', { headers: { 'Cache-Control': 'max-age=60' } })
+    await caches.default.put(locationCacheKey('richmond'), damaged)
+    const routeFetch = async () => new Response('', { status: 403 })
+
+    const [location] = await resolvePassLocationsForPass(
+      ['richmond'], eventsJson([eventFeature('richmond')]), routeFetch,
+    )
+
+    expect(location).toMatchObject({ source: 'events-json-point', eventname: 'richmond' })
+  })
+
+  it('looks each parkrun up once, including ones it cannot find', async () => {
+    const cached = () => vi.waitFor(async () => {
+      const hit = await caches.default.match(locationCacheKey('kingston'))
+      expect(hit).toBeDefined()
+      return hit!.headers.get('cache-control')
+    })
+    const resolve = (routeFetch: (url: string) => Promise<Response>) =>
+      resolvePassLocationsForPass(['kingston'], eventsJson([eventFeature('kingston')]), routeFetch)
+    const blocked = vi.fn(async (_url: string) => new Response('', { status: 403 }))
+    const working = vi.fn(async (url: string) => new Response(
+      url.includes('/course/') ? courseHtml() : kml(pointPlacemark('Finish', -0.9, 51.9)),
+    ))
+
+    await resolve(blocked)
+    expect(await cached()).toBe('max-age=3600')
+    expect((await resolve(blocked))[0].source).toBe('events-json-point')
+    expect(blocked).toHaveBeenCalledTimes(1)
+
+    await caches.default.delete(locationCacheKey('kingston'))
+    await resolve(working)
+    expect(await cached()).toBe('max-age=604800')
+    expect((await resolve(working))[0]).toMatchObject({ source: 'finish', longitude: -0.9 })
+    expect(working).toHaveBeenCalledTimes(2)
   })
 })
 
@@ -233,17 +272,56 @@ describe('Worker endpoints in the Workers runtime', () => {
     expect(new TextDecoder().decode(await response.arrayBuffer())).toBe('test-pkpass')
   })
 
-  it('serves events.json and honors If-None-Match', async () => {
+  it('does not fetch the parkrun list for a pass without locations', async () => {
+    const response = await SELF.fetch('https://getrunpass.test/passbook?barcode=A1234567')
+
+    expect(response.status).toBe(200)
+  })
+
+  it('rechecks the parkrun list after an hour', async () => {
     mockEventsResponse()
-    addFetchMock({
-      url: 'https://images.parkrun.com/events.json',
-      status: 304,
-    })
+    addFetchMock({ url: 'https://images.parkrun.com/events.json', status: 304 })
+    await getEventsJson()
+
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61 * 60 * 1000)
+    expect((await getEventsJson()).data).toEqual(eventsJson())
+    vi.restoreAllMocks()
+  })
+
+  it('keeps using the last parkrun list if parkrun goes down', async () => {
+    mockEventsResponse()
+    await getEventsJson()
+    addFetchMock({ url: 'https://images.parkrun.com/events.json', status: 503, body: 'down' })
+
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61 * 60 * 1000)
+    expect((await getEventsJson()).data).toEqual(eventsJson())
+    vi.restoreAllMocks()
+  })
+
+  it('does not keep a failed parkrun list response', async () => {
+    addFetchMock({ url: 'https://images.parkrun.com/events.json', status: 500, body: '{}' })
+    mockEventsResponse()
+    await getEventsJson()
+
+    expect((await getEventsJson()).data).toEqual(eventsJson())
+  })
+
+  it('serves events.json and honors If-None-Match', async () => {
+    // Mocked once: the second request must be answered from memory.
+    mockEventsResponse()
 
     const first = await SELF.fetch('https://getrunpass.test/events.json')
     expect(first.status).toBe(200)
     expect(first.headers.get('etag')).toBe('"events-etag"')
-    expect(await first.json()).toEqual(eventsJson())
+    expect(first.headers.get('cache-control')).toBe('public, max-age=3600')
+    expect(await first.json()).toEqual({
+      events: {
+        features: [{
+          geometry: { coordinates: [-1.25, 51.5] },
+          properties: { eventname: 'bushy', EventShortName: 'bushy', seriesid: 1 },
+        }],
+      },
+    })
 
     const second = await SELF.fetch('https://getrunpass.test/events.json', {
       headers: { 'If-None-Match': '"events-etag"' },

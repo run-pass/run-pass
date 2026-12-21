@@ -75,6 +75,7 @@ module.exports = {
     }),
     new HtmlWebpackPlugin({
       template: "./src/index.html",
+      apiOrigin: new URL(process.env.API_BASE_URL || "https://prod-api.getrunpass.com").origin,
       favicon: "./src/assets/favicon.ico",
       minify: {
         collapseWhitespace: true,

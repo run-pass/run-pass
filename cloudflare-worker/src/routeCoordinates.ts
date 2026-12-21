@@ -2,6 +2,7 @@ import { XMLParser } from 'fast-xml-parser'
 import { DomUtils, parseDocument } from 'htmlparser2'
 import type { Country, EventFeature, EventsJson } from './locationMapping'
 import { createLocationMapping } from './locationMapping'
+import { withLocationCache } from './locationCache'
 
 const ROUTE_FETCH_CACHE_TTL_SECONDS = 60 * 60 * 24
 const ROUTE_FETCH_TIMEOUT_MS = 5000
@@ -307,7 +308,10 @@ export async function resolvePassLocationsForPass(
     .slice(0, 10)
 
   return Promise.all(
-    events.map(event => resolveEventPassLocation(event, eventsJson.countries, routeFetch)),
+    events.map(event => withLocationCache(
+      event.properties.eventname,
+      () => resolveEventPassLocation(event, eventsJson.countries, routeFetch),
+    )),
   )
 }
 

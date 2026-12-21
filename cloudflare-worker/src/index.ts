@@ -5,11 +5,12 @@ import icon from './assets/icon.png'
 import { pass } from './assets/pass'
 import wwdr from './assets/wwdr.pem'
 import type { Env } from './bindings'
-import { getEventsJson } from './locationMapping'
+import { EVENTS_CACHE_TTL_SECONDS, getEventsJson, toPickerEvents } from './locationMapping'
 import {
   resolvePassLocationsForPass,
   toApplePassLocation,
 } from './routeCoordinates'
+import { getSignerKey } from './signerKey'
 
 type AppBindings = {
   Bindings: Env
@@ -26,17 +27,23 @@ function parsePassbookRequest(reqUrl: URL) {
   return { barcode, name, locations }
 }
 
+async function resolveLocations(locationIds: string[]) {
+  // Most passes have no locations; don't make them depend on parkrun being up.
+  if (locationIds.length === 0) {
+    return []
+  }
+
+  const { data: eventsJson } = await getEventsJson()
+  return resolvePassLocationsForPass(locationIds, eventsJson)
+}
+
 const app = new Hono<AppBindings>()
 
 app.get('/github', c => c.redirect('https://github.com/run-pass/run-pass/', 307))
 
 app.get('/passbook', async c => {
   const { barcode, name, locations } = parsePassbookRequest(new URL(c.req.url))
-  const { data: eventsJson } = await getEventsJson()
-  const resolvedLocations = await resolvePassLocationsForPass(
-    locations,
-    eventsJson,
-  )
+  const resolvedLocations = await resolveLocations(locations)
 
   if (c.env.RUNPASS_TEST_PKPASS) {
     return new Response(c.env.RUNPASS_TEST_PKPASS, {
@@ -55,8 +62,7 @@ app.get('/passbook', async c => {
     {
       wwdr,
       signerCert: c.env.SIGNER_CERT,
-      signerKey: c.env.SIGNER_KEY,
-      signerKeyPassphrase: c.env.SIGNER_KEY_PASSPHRASE,
+      ...getSignerKey(c.env),
     },
     {
       serialNumber: crypto.randomUUID(),
@@ -89,25 +95,17 @@ app.get('/passbook', async c => {
 app.get('/events.json', async c => {
   const { data, etag } = await getEventsJson()
   const reqEtag = c.req.header('if-none-match')
-
-  if (etag && reqEtag === etag) {
-    return new Response(null, {
-      status: 304,
-      headers: {
-        'Access-Control-Allow-Origin': '*',
-        ...(etag ? { ETag: etag } : {}),
-      },
-    })
+  const headers = {
+    'Access-Control-Allow-Origin': '*',
+    'Cache-Control': `public, max-age=${EVENTS_CACHE_TTL_SECONDS}`,
+    ...(etag ? { ETag: etag } : {}),
   }
 
-  return new Response(JSON.stringify(data), {
-    status: 200,
-    headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      ...(etag ? { ETag: etag } : {}),
-    },
-  })
+  if (etag && reqEtag === etag) {
+    return new Response(null, { status: 304, headers })
+  }
+
+  return Response.json(toPickerEvents(data), { headers })
 })
 
 app.notFound(() => new Response('Not Found.', { status: 404 }))

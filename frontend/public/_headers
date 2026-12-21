@@ -1,0 +1,4 @@
+# These names contain a hash of the content, so they never go stale.
+/bundle.*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

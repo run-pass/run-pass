@@ -119,9 +119,13 @@ export function App() {
         // The pass opens or downloads on top of the page, so this is what they come back to.
         setIsPassRequested(true);
         setIsLinkCopied(false);
-        const locations: string = selectedLocations.map(d => d.properties.eventname).join("&locations=");
-        console.log(`${API_BASE}/passbook?barcode=A${parkRunId}` + (name ? `&name=${name}` : "") + (locations ? `&locations=${locations}` : ""))
-        window.location.href = `${API_BASE}/passbook?barcode=A${parkRunId}` + (name ? `&name=${name}` : "") + (locations ? `&locations=${locations}` : "")
+        // Encoded, so that a name can include characters like &.
+        const params = new URLSearchParams({ barcode: `A${parkRunId}` });
+        if (name) {
+            params.set("name", name);
+        }
+        selectedLocations.forEach(location => params.append("locations", location.properties.eventname));
+        window.location.href = `${API_BASE}/passbook?${params}`;
     }
 
     // Opens the phone's share menu, or copies the link in browsers without one.
@@ -273,7 +277,7 @@ export function App() {
                 </section>
                 <div className="submit-row">
                     <Button
-                        disabled={isLoadingLocations || !parkRunId}
+                        disabled={!parkRunId}
                         variant="success"
                         onClick={goToPass}>Generate Pass</Button>
                 </div>
