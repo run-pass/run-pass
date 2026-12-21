@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useEffect, useRef, useState } from "react";
-import { Button, Col, Container, Form, FormControl, InputGroup, Row } from "react-bootstrap";
+import { Button, Container, Form, FormControl, InputGroup } from "react-bootstrap";
 import Select from "react-select";
 import { ADULT_SERIES, JUNIOR_SERIES, MAX_LOCATIONS, sortByDistanceFromMe } from "./parkruns";
 import "./darkmode.css";
@@ -162,117 +162,98 @@ export function App() {
     return (
         <div className="App">
             <Container>
-                <Row style={{ marginBottom: "10px", marginTop: "10px" }}>
-                    <Col sm={{ span: 12 }}>
-                        <h2>🏃 getrunpass.com</h2>
-                    </Col>
-                </Row>
-                <Row style={{ marginBottom: "10px" }}>
-                    <Col sm={{ span: 12 }}>
-                        parkrun now <a target="_blank" href="https://blog.parkrun.com/uk/2021/11/22/scanning-from-mobile-devices/">accepts digital barcodes</a>. This app allows you to create a pass for your iPhone that has your parkrun barcode on it. If you have an issues or feedback, please <a target="_blank" href="https://github.com/run-pass/run-pass/issues/new">create an issue on github</a> or <a target="_blank" href="mailto:billy.trend@gmail.com">send me an email</a>.
-                    </Col>
-                </Row>
-                <Row style={{ marginBottom: "10px" }}>
-                    <Col sm={{ span: 12 }}>
-                        <b>Required step:</b> please enter your parkrun ID number. This is the number that appears after the letter "A" below your barcode. If you can't find it, parkrun has <a target="_blank" href="https://support.parkrun.com/hc/en-us/articles/205632182-2-1-How-do-I-access-my-parkrun-profile">instructions</a>.
-                    </Col>
-                </Row>
-                <Row>
-                    <Col sm={{ span: 12 }}>
-                        <InputGroup className="mb-3">
-                            <InputGroup.Text id="basic-addon1">A-</InputGroup.Text>
-                            <FormControl
-                                value={parkRunId}
-                                onChange={(e) => setParkRunId(e.target.value.replace(/\D/g, ''))}
-                                placeholder="parkrun ID (omit the A)"
-                                aria-label="parkrun ID"
-                                aria-describedby="basic-addon1"
-                                inputMode="numeric"
-                            />
-                        </InputGroup>
-
-                    </Col>
-                </Row>
-                <Row style={{ marginBottom: "10px" }}>
-                    <Col sm={{ span: 12 }}>
-                        <b>Optional step:</b> you may enter a name to be shown on the pass. Useful if you need to store multiple passes on one phone.
-                    </Col>
-                </Row>
-                <Row>
-                    <Col sm={{ span: 12 }}>
-                        <InputGroup className="mb-3">
-                            <FormControl
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                placeholder="Name"
-                                aria-label="name"
-                                aria-describedby="basic-addon1"
-                            />
-
-                        </InputGroup>
-
-                    </Col>
-                </Row>
-                <Row style={{ marginBottom: "10px" }}>
-                    <Col sm={{ span: 12 }}>
-                        <fieldset>
-                            <legend className="section-heading">Show pass on home screen <span>(optional)</span></legend>
-                            {!locationUnavailable && (
-                                <>
-                                    <p className="section-help">Your pass can appear by itself when you arrive, so you don't have to look for it.</p>
-                                    <Form.Check type="radio" name="parkrun-choice" id="nearest" label="at my 10 nearest parkruns"
-                                        disabled={!remoteLocations} checked={parkrunChoice === "nearest"} onChange={() => chooseParkruns("nearest")} />
-                                    <Form.Check type="radio" name="parkrun-choice" id="nearest-junior" label="at my 10 nearest junior parkruns"
-                                        disabled={!remoteLocations} checked={parkrunChoice === "nearest-junior"} onChange={() => chooseParkruns("nearest-junior")} />
-                                    <Form.Check type="radio" name="parkrun-choice" id="manual" label="at parkruns I choose"
-                                        disabled={!remoteLocations} checked={parkrunChoice === "manual"} onChange={() => chooseParkruns("manual")} />
-                                </>
-                            )}
-                            {locationUnavailable && !isLocating && (
-                                <div role="status">
-                                    Choose the parkruns where your pass should appear.
-                                    {navigator.geolocation && <>{" "}To find your nearest ones instead, allow location access for this site, then <Button className="inline-link" disabled={!remoteLocations} onClick={() => chooseParkruns("nearest")} variant="link">try again</Button>.</>}
-                                </div>
-                            )}
-                        </fieldset>
-                        {isLocating && <div role="status">Finding your location...</div>}
-                        {(parkrunChoice || locationUnavailable) && !isLocating && (
-                            <div className="chosen-parkruns">
-                        <Select
-                            isMulti
-                            options={locations.map(pr => ({ value: pr.properties.eventname, label: pr.properties.EventShortName }))}
-                            value={selectedLocations.map(sel => ({ value: sel.properties.eventname, label: sel.properties.EventShortName }))}
-                            onChange={opts => {
-                                const eventnames = (opts || []).map(opt => opt.value).slice(0, MAX_LOCATIONS);
-                                setSelectedLocations(eventnames.map(eventname => locations.find(loc => loc.properties.eventname === eventname)));
-                            }}
-                            closeMenuOnSelect={false}
-                            isOptionDisabled={() => selectedLocations.length >= MAX_LOCATIONS}
-                            placeholder="Choose up to 10 parkruns..."
-                            aria-label="Select parkruns"
-                            maxMenuHeight={300}
-                            styles={{
-                                ...selectStyles,
-                                container: (provided) => ({ ...provided, width: "100%" }),
-                                loadingMessage: (provided) => ({ ...provided, color: window.matchMedia('(prefers-color-scheme: dark)').matches ? '#d0d0d0' : '#222' })
-                            }}
-                            isLoading={isLoadingLocations}
+                <header>
+                    <h1 className="h2">🏃 getrunpass.com</h1>
+                    <p>
+                        This app allows you to create a pass for your iPhone that has your parkrun barcode on it. parkrun now <a target="_blank" href="https://blog.parkrun.com/uk/2021/11/22/scanning-from-mobile-devices/">accepts digital barcodes</a>.
+                    </p>
+                </header>
+                <section>
+                    <label className="section-heading" htmlFor="parkrun-id">Your parkrun ID <span>(required)</span></label>
+                    <p className="section-help" id="parkrun-id-help">
+                        The number after the letter "A" below your barcode. Can't find it? parkrun has <a target="_blank" href="https://support.parkrun.com/hc/en-us/articles/205632182-2-1-How-do-I-access-my-parkrun-profile">instructions</a>.
+                    </p>
+                    <InputGroup>
+                        <InputGroup.Text>A-</InputGroup.Text>
+                        <FormControl
+                            id="parkrun-id"
+                            value={parkRunId}
+                            onChange={(e) => setParkRunId(e.target.value.replace(/\D/g, ''))}
+                            placeholder="parkrun ID (omit the A)"
+                            aria-describedby="parkrun-id-help"
+                            inputMode="numeric"
+                            required
                         />
-                                {parkrunChoice === "manual" && !locationUnavailable && !locationsWithProximity && (
-                                    <Button onClick={sortByNearest} variant="link">Sort the list by nearest</Button>
-                                )}
+                    </InputGroup>
+                </section>
+                <section>
+                    <label className="section-heading" htmlFor="name">Name on pass <span>(optional)</span></label>
+                    <p className="section-help" id="name-help">Useful if you keep more than one pass on your phone.</p>
+                    <FormControl
+                        id="name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        placeholder="Name"
+                        aria-describedby="name-help"
+                    />
+                </section>
+                <section>
+                    <fieldset>
+                        <legend className="section-heading">Show pass on home screen <span>(optional)</span></legend>
+                        {!locationUnavailable && (
+                            <>
+                                <p className="section-help">Your pass can appear by itself when you arrive, so you don't have to look for it.</p>
+                                <Form.Check type="radio" name="parkrun-choice" id="nearest" label="at my 10 nearest parkruns"
+                                    disabled={!remoteLocations} checked={parkrunChoice === "nearest"} onChange={() => chooseParkruns("nearest")} />
+                                <Form.Check type="radio" name="parkrun-choice" id="nearest-junior" label="at my 10 nearest junior parkruns"
+                                    disabled={!remoteLocations} checked={parkrunChoice === "nearest-junior"} onChange={() => chooseParkruns("nearest-junior")} />
+                                <Form.Check type="radio" name="parkrun-choice" id="manual" label="at parkruns I choose"
+                                    disabled={!remoteLocations} checked={parkrunChoice === "manual"} onChange={() => chooseParkruns("manual")} />
+                            </>
+                        )}
+                        {locationUnavailable && !isLocating && (
+                            <div role="status">
+                                Choose the parkruns where your pass should appear.
+                                {navigator.geolocation && <>{" "}To find your nearest ones instead, allow location access for this site, then <Button className="inline-link" disabled={!remoteLocations} onClick={() => chooseParkruns("nearest")} variant="link">try again</Button>.</>}
                             </div>
                         )}
-                    </Col>
-                </Row>
-                <Row style={{ marginBottom: "10px" }}>
-                    <Col sm={{ span: 12 }}>
-                        <Button
-                            disabled={isLoadingLocations || !parkRunId}
-                            variant="success"
-                            onClick={goToPass}>Generate Pass</Button>
-                    </Col>
-                </Row>
+                    </fieldset>
+                    {isLocating && <div role="status">Finding your location...</div>}
+                    {(parkrunChoice || locationUnavailable) && !isLocating && (
+                        <div className="chosen-parkruns">
+                            <Select
+                                isMulti
+                                options={locations.map(pr => ({ value: pr.properties.eventname, label: pr.properties.EventShortName }))}
+                                value={selectedLocations.map(sel => ({ value: sel.properties.eventname, label: sel.properties.EventShortName }))}
+                                onChange={opts => {
+                                    const eventnames = (opts || []).map(opt => opt.value).slice(0, MAX_LOCATIONS);
+                                    setSelectedLocations(eventnames.map(eventname => locations.find(loc => loc.properties.eventname === eventname)));
+                                }}
+                                closeMenuOnSelect={false}
+                                isOptionDisabled={() => selectedLocations.length >= MAX_LOCATIONS}
+                                placeholder="Choose up to 10 parkruns..."
+                                aria-label="Select parkruns"
+                                maxMenuHeight={300}
+                                styles={{
+                                    ...selectStyles,
+                                    container: (provided) => ({ ...provided, width: "100%" }),
+                                    loadingMessage: (provided) => ({ ...provided, color: window.matchMedia('(prefers-color-scheme: dark)').matches ? '#d0d0d0' : '#222' })
+                                }}
+                                isLoading={isLoadingLocations}
+                            />
+                            {parkrunChoice === "manual" && !locationUnavailable && !locationsWithProximity && (
+                                <Button onClick={sortByNearest} variant="link">Sort the list by nearest</Button>
+                            )}
+                        </div>
+                    )}
+                </section>
+                <Button
+                    disabled={isLoadingLocations || !parkRunId}
+                    variant="success"
+                    onClick={goToPass}>Generate Pass</Button>
+                <footer>
+                    Issues or feedback? <a target="_blank" href="https://github.com/run-pass/run-pass/issues/new">Create an issue on GitHub</a> or <a target="_blank" href="mailto:billy.trend@gmail.com">send me an email</a>.
+                </footer>
             </Container >
 
         </div >
