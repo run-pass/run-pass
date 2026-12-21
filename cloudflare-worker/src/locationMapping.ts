@@ -41,15 +41,21 @@ export type LocationMapping = Record<string, EventFeature>;
 
 let cachedEventsJson: EventsJson | null = null;
 let cachedEtag: string | null = null;
+let cachedAt = 0;
 const EVENTS_URL = 'https://images.parkrun.com/events.json';
-const EVENTS_CACHE_TTL_SECONDS = 60 * 60;
+export const EVENTS_CACHE_TTL_SECONDS = 60 * 60;
 
 export const resetEventsJsonCache = () => {
   cachedEventsJson = null;
   cachedEtag = null;
+  cachedAt = 0;
 };
 
 export const getEventsJson = async (): Promise<{ data: EventsJson, etag: string | null }> => {
+  if (cachedEventsJson && Date.now() - cachedAt < EVENTS_CACHE_TTL_SECONDS * 1000) {
+    return { data: cachedEventsJson, etag: cachedEtag };
+  }
+
   const headers: Record<string, string> = {
     'Accept': 'application/json, text/javascript, */*; q=0.01',
     'Accept-Encoding': 'gzip',
@@ -75,14 +81,36 @@ export const getEventsJson = async (): Promise<{ data: EventsJson, etag: string 
   });
   if (response.status === 304 && cachedEventsJson) {
     // Not modified, return cached
+    cachedAt = Date.now();
     return { data: cachedEventsJson, etag: cachedEtag };
+  }
+  if (!response.ok) {
+    // An old list beats none. Either way, try again on the next request.
+    return cachedEventsJson
+      ? { data: cachedEventsJson, etag: cachedEtag }
+      : { data: await response.json() as EventsJson, etag: null };
   }
   const etag = response.headers.get('etag');
   const data = await response.json() as EventsJson;
   cachedEventsJson = data;
   cachedEtag = etag;
+  cachedAt = Date.now();
   return { data, etag };
 };
+
+/** Just what the site's parkrun picker uses, which is under half of the full list. */
+export const toPickerEvents = (data: EventsJson) => ({
+  events: {
+    features: data.events.features.map(({ geometry, properties }) => ({
+      geometry: { coordinates: geometry.coordinates },
+      properties: {
+        eventname: properties.eventname,
+        EventShortName: properties.EventShortName,
+        seriesid: properties.seriesid,
+      },
+    })),
+  },
+});
 
 export const getLocationMapping = async (): Promise<LocationMapping> => {
   const { data } = await getEventsJson();
@@ -90,7 +118,8 @@ export const getLocationMapping = async (): Promise<LocationMapping> => {
 };
 
 export const createLocationMapping = (data: EventsJson): LocationMapping => {
-  const mapping: LocationMapping = {};
+  // No prototype, so that a name like "constructor" isn't found.
+  const mapping: LocationMapping = Object.create(null);
   const features = (data.events && data.events.features) ? data.events.features : [];
   for (let i = 0; i < features.length; i++) {
     const d = features[i];
