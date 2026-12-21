@@ -89,7 +89,7 @@ function AfterPassContent({ onClose }: { onClose: () => void }) {
 
 export function AfterPass({ show, onClose }: { show: boolean; onClose: () => void }) {
     return (
-        <Modal fullscreen show={show} onHide={onClose} className="after-pass-modal" aria-label="Your pass">
+        <Modal fullscreen backdrop={false} show={show} onHide={onClose} className="after-pass-modal" aria-label="Your pass">
             <AfterPassContent onClose={onClose} />
         </Modal>
     );
