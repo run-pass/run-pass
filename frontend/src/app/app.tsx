@@ -1,10 +1,12 @@
 import * as React from "react";
-import { useEffect, useState } from "react";
-import { Button, Col, Container, FormControl, InputGroup, Row } from "react-bootstrap";
+import { useEffect, useRef, useState } from "react";
+import { Button, Col, Container, Form, FormControl, InputGroup, Row } from "react-bootstrap";
 import Select from "react-select";
 import { ADULT_SERIES, JUNIOR_SERIES, MAX_LOCATIONS, sortByDistanceFromMe } from "./parkruns";
 import "./darkmode.css";
 import { API_BASE } from "../apiBase";
+
+type ParkrunChoice = "nearest" | "nearest-junior" | "manual";
 
 export function App() {
     const [parkRunId, setParkRunId] = useState("");
@@ -13,6 +15,8 @@ export function App() {
     const [selectedLocations, setSelectedLocations] = useState([]);
     const [isLoadingLocations, setIsLoadingLocations] = useState(false);
     const [remoteLocations, setRemoteLocations] = useState(undefined);
+    const [parkrunChoice, setParkrunChoice] = useState<ParkrunChoice>(undefined);
+    const latestChoice = useRef<ParkrunChoice>(undefined);
     const [isLocating, setIsLocating] = useState(false);
     const [locationError, setLocationError] = useState("");
 
@@ -55,18 +59,36 @@ export function App() {
             return nearest;
         } catch (e) {
             console.error("Error getting location:", e);
-            setLocationError("We couldn't get your location. Allow location access for this site and try again, or choose your parkruns from the list below.");
+            setLocationError("We couldn't get your location. Allow location access for this site and try again, or choose your parkruns below.");
             return undefined;
         } finally {
             setIsLocating(false);
         }
     }
 
-    const selectNearest = async (seriesId: number) => {
+    const chooseParkruns = async (choice: ParkrunChoice) => {
+        latestChoice.current = choice;
+        setParkrunChoice(choice);
+        setLocationError("");
+
+        if (choice === "manual") {
+            return;
+        }
+
         const nearest = await sortByNearest();
 
+        // They may have picked another option while we were finding them.
+        if (latestChoice.current !== choice) {
+            return;
+        }
+
         if (nearest) {
-            setSelectedLocations(nearest.filter(loc => loc.properties.seriesid === seriesId).slice(0, MAX_LOCATIONS));
+            const series = choice === "nearest" ? ADULT_SERIES : JUNIOR_SERIES;
+            setSelectedLocations(nearest.filter(loc => loc.properties.seriesid === series).slice(0, MAX_LOCATIONS));
+        } else {
+            // Fall back to the list, which also lets them pick this option again.
+            latestChoice.current = "manual";
+            setParkrunChoice("manual");
         }
     }
 
@@ -174,52 +196,49 @@ export function App() {
                 </Row>
                 <Row style={{ marginBottom: "10px" }}>
                     <Col sm={{ span: 12 }}>
-                        <b>Optional step:</b> passbook allows you to set up to 10 relevant locations which will cause the pass to show up on your homescreen when you are near that location. If you would like this functionality please add up to 10 parkruns to your pass.
-                    </Col>
-                </Row>
-                {navigator.geolocation && (
-                    <Row style={{ marginBottom: "10px" }}>
-                        <Col sm={{ span: 12 }}>
-                            <Button
-                                disabled={!remoteLocations || isLocating}
-                                onClick={() => selectNearest(ADULT_SERIES)}
-                                variant="primary">
-                                {isLocating ? "Finding your location..." : "Remind me at my 10 nearest parkruns"}
-                            </Button>
-                            <div className="nearest-alternatives">
-                                <Button disabled={!remoteLocations || isLocating} onClick={() => selectNearest(JUNIOR_SERIES)} variant="link">Use my 10 nearest junior parkruns</Button>
-                                <Button disabled={!remoteLocations || isLocating} onClick={sortByNearest} variant="link">Sort the list by nearest</Button>
+                        <fieldset aria-describedby="parkrun-choice-help">
+                            <legend className="section-heading">Show pass on home screen <span>(optional)</span></legend>
+                            <p id="parkrun-choice-help">Your pass can appear by itself when you arrive, so you don't have to look for it.</p>
+                            {navigator.geolocation && (
+                                <>
+                                    <Form.Check type="radio" name="parkrun-choice" id="nearest" label="at my 10 nearest parkruns"
+                                        disabled={!remoteLocations} checked={parkrunChoice === "nearest"} onChange={() => chooseParkruns("nearest")} />
+                                    <Form.Check type="radio" name="parkrun-choice" id="nearest-junior" label="at my 10 nearest junior parkruns"
+                                        disabled={!remoteLocations} checked={parkrunChoice === "nearest-junior"} onChange={() => chooseParkruns("nearest-junior")} />
+                                </>
+                            )}
+                            <Form.Check type="radio" name="parkrun-choice" id="manual" label="at parkruns I choose"
+                                disabled={!remoteLocations} checked={parkrunChoice === "manual"} onChange={() => chooseParkruns("manual")} />
+                        </fieldset>
+                        {locationError && <div role="alert" className="location-error">{locationError}</div>}
+                        {isLocating && <div role="status">Finding your location...</div>}
+                        {parkrunChoice && !isLocating && (
+                            <div className="chosen-parkruns">
+                        <Select
+                            isMulti
+                            options={locations.map(pr => ({ value: pr.properties.eventname, label: pr.properties.EventShortName }))}
+                            value={selectedLocations.map(sel => ({ value: sel.properties.eventname, label: sel.properties.EventShortName }))}
+                            onChange={opts => {
+                                const eventnames = (opts || []).map(opt => opt.value).slice(0, MAX_LOCATIONS);
+                                setSelectedLocations(eventnames.map(eventname => locations.find(loc => loc.properties.eventname === eventname)));
+                            }}
+                            closeMenuOnSelect={false}
+                            isOptionDisabled={() => selectedLocations.length >= MAX_LOCATIONS}
+                            placeholder="Choose up to 10 parkruns..."
+                            aria-label="Select parkruns"
+                            maxMenuHeight={300}
+                            styles={{
+                                ...selectStyles,
+                                container: (provided) => ({ ...provided, width: "100%" }),
+                                loadingMessage: (provided) => ({ ...provided, color: window.matchMedia('(prefers-color-scheme: dark)').matches ? '#d0d0d0' : '#222' })
+                            }}
+                            isLoading={isLoadingLocations}
+                        />
+                                {parkrunChoice === "manual" && navigator.geolocation && !locationsWithProximity && (
+                                    <Button onClick={sortByNearest} variant="link">Sort the list by nearest</Button>
+                                )}
                             </div>
-                            {locationError && <div role="alert" className="location-error">{locationError}</div>}
-                        </Col>
-                    </Row>
-                )}
-                <Row style={{ marginBottom: "10px" }}>
-                    <Col sm={{ span: 12 }}>
-                        <div style={{ display: "flex", flexDirection: "row", gap: "10px", width: "100%", alignItems: "stretch" }}>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                                <Select
-                                    isMulti
-                                    options={locations.map(pr => ({ value: pr.properties.eventname, label: pr.properties.EventShortName }))}
-                                    value={selectedLocations.map(sel => ({ value: sel.properties.eventname, label: sel.properties.EventShortName }))}
-                                    onChange={opts => {
-                                        const eventnames = (opts || []).map(opt => opt.value).slice(0, MAX_LOCATIONS);
-                                        setSelectedLocations(eventnames.map(eventname => locations.find(loc => loc.properties.eventname === eventname)));
-                                    }}
-                                    closeMenuOnSelect={false}
-                                    isOptionDisabled={() => selectedLocations.length >= MAX_LOCATIONS}
-                                    placeholder="Or choose up to 10 parkruns..."
-                                    aria-label="Select parkruns"
-                                    maxMenuHeight={300}
-                                    styles={{
-                                        ...selectStyles,
-                                        container: (provided) => ({ ...provided, width: "100%" }),
-                                        loadingMessage: (provided) => ({ ...provided, color: window.matchMedia('(prefers-color-scheme: dark)').matches ? '#d0d0d0' : '#222' })
-                                    }}
-                                    isLoading={isLoadingLocations}
-                                />
-                            </div>
-                        </div>
+                        )}
                     </Col>
                 </Row>
                 <Row style={{ marginBottom: "10px" }}>

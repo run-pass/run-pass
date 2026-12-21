@@ -36,21 +36,41 @@ input, select, textarea, .form-control, .form-select {
   color: #fff !important;
 }
 
-.btn-primary {
-  color: #fff !important;
-}
-
 .btn-link {
   color: #0d6efd !important;
 }
 
-.nearest-alternatives {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 20px;
+.section-heading {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 4px;
 }
 
-.nearest-alternatives .btn {
+.section-heading span {
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+#parkrun-choice-help {
+  margin-bottom: 8px;
+}
+
+/* The input rule above also blanks radios, so draw the selected state again. */
+.form-check-input:checked {
+  background: radial-gradient(circle, #fff 30%, #0d6efd 35%) !important;
+  border-color: #0d6efd !important;
+}
+
+fieldset .form-check {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.chosen-parkruns {
+  margin-top: 8px;
+}
+
+.chosen-parkruns .btn-link {
   padding-left: 0;
   padding-right: 0;
 }
