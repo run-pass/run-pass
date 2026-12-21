@@ -13,6 +13,7 @@ export const pass: (barcode: string, env: Pick<Env, "PASS_TYPE_IDENTIFIER" | "TE
     "description": "Pass for your parkrun barcode",
     "backgroundColor": "rgb(73, 93, 78)",
     "foregroundColor": "rgb(255,255,255)",
+    "labelColor": "rgb(255,255,255)",
     "generic": {
         "primaryFields": [
             {
