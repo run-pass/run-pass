@@ -59,10 +59,46 @@ section {
   color: var(--foreground);
 }
 
+/* The confetti brings its own movement. */
+.after-pass-modal.fade .modal-dialog {
+  transform: none;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Gone by the time the confetti starts: see POP_AT in confetti.tsx. */
+.confetti-runner {
+  position: fixed;
+  top: 48%;
+  left: 50%;
+  width: 210px;
+  height: 210px;
+  margin: -105px;
+  pointer-events: none;
+  animation: runner-pop 0.92s both;
+}
+
+.confetti-runner canvas {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes runner-pop {
+  0% { transform: scale(0); animation-timing-function: cubic-bezier(0.2, 1.6, 0.4, 1); }
+  45%, 85% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
 .after-pass {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
   width: 100%;
   max-width: 34rem;
   margin: 0 auto;
@@ -71,15 +107,41 @@ section {
   line-height: 1.6;
 }
 
-/* Auto margins centre the note, but still let it scroll on short screens. */
-.after-pass > :first-child {
+/* Auto margins centre the text, but still let it scroll on short screens. */
+.after-pass-note, .after-pass-opening {
   margin-top: auto;
+  margin-bottom: auto;
+}
+
+.after-pass-note h2 {
   margin-bottom: 16px;
 }
 
-.after-pass > :last-child {
-  margin-top: 8px;
-  margin-bottom: auto;
+.after-pass-opening {
+  text-align: center;
+  color: #6c757d;
+  /* Only seen if the phone is slow to open the pass. */
+  animation: note-arrive 0.4s 2.2s ease-out both;
+}
+
+/* Rises as the confetti drops. */
+.after-pass-note > * {
+  animation: note-arrive 0.5s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.after-pass-note > :nth-child(1) { animation-delay: 0.3s; }
+.after-pass-note > :nth-child(2) { animation-delay: 0.38s; }
+.after-pass-note > :nth-child(3) { animation-delay: 0.46s; }
+.after-pass-note > :nth-child(4) { animation-delay: 0.54s; }
+
+@keyframes note-arrive {
+  from { opacity: 0; transform: translateY(24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .after-pass-note > *, .after-pass-opening {
+    animation: none !important;
+  }
 }
 
 .after-pass-actions {
