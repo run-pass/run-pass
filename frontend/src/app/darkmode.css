@@ -51,7 +51,7 @@ input, select, textarea, .form-control, .form-select {
   font-weight: 400;
 }
 
-#parkrun-choice-help {
+.section-help {
   margin-bottom: 8px;
 }
 
@@ -75,17 +75,15 @@ fieldset .form-check {
   padding-right: 0;
 }
 
-.location-error {
-  color: #b02a37;
+.btn.inline-link {
+  padding: 0;
+  border: 0;
+  vertical-align: baseline;
 }
 
 @media (prefers-color-scheme: dark) {
   .btn-link {
     color: #6ea8fe !important;
-  }
-
-  .location-error {
-    color: #ea868f;
   }
 }
 

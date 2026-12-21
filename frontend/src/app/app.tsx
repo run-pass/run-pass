@@ -18,7 +18,7 @@ export function App() {
     const [parkrunChoice, setParkrunChoice] = useState<ParkrunChoice>(undefined);
     const latestChoice = useRef<ParkrunChoice>(undefined);
     const [isLocating, setIsLocating] = useState(false);
-    const [locationError, setLocationError] = useState("");
+    const [locationUnavailable, setLocationUnavailable] = useState(!navigator.geolocation);
 
     useEffect(() => {
         async function fetchLocations() {
@@ -42,24 +42,38 @@ export function App() {
         fetchLocations();
     }, []);
 
+    // Spot a visitor who has already blocked location. This never prompts.
+    useEffect(() => {
+        let status: PermissionStatus;
+        const update = () => setLocationUnavailable(status.state === "denied");
+
+        navigator.geolocation && navigator.permissions?.query({ name: "geolocation" }).then(result => {
+            status = result;
+            status.addEventListener("change", update);
+            update();
+        }).catch(() => { /* Not supported: we find out when they ask for it. */ });
+
+        return () => status?.removeEventListener("change", update);
+    }, []);
+
     // Use remoteLocations only; do not fallback to local asset
     const locations = locationsWithProximity || (remoteLocations ? remoteLocations.sort((a, b) => (a.properties.EventShortName > b.properties.EventShortName ? 1 : -1)) : []);
 
-    // Resolves to undefined, with a message on the page, if we can't locate them.
+    // Resolves to undefined, and collapses the options to a message, if we can't locate them.
     const sortByNearest = async () => {
         if (locationsWithProximity) {
             return locationsWithProximity;
         }
 
         setIsLocating(true);
-        setLocationError("");
         try {
             const nearest = await sortByDistanceFromMe(remoteLocations);
             setLocationsWithProximity(nearest);
+            setLocationUnavailable(false);
             return nearest;
         } catch (e) {
             console.error("Error getting location:", e);
-            setLocationError("We couldn't get your location. Allow location access for this site and try again, or choose your parkruns below.");
+            setLocationUnavailable(true);
             return undefined;
         } finally {
             setIsLocating(false);
@@ -69,7 +83,6 @@ export function App() {
     const chooseParkruns = async (choice: ParkrunChoice) => {
         latestChoice.current = choice;
         setParkrunChoice(choice);
-        setLocationError("");
 
         if (choice === "manual") {
             return;
@@ -86,9 +99,10 @@ export function App() {
             const series = choice === "nearest" ? ADULT_SERIES : JUNIOR_SERIES;
             setSelectedLocations(nearest.filter(loc => loc.properties.seriesid === series).slice(0, MAX_LOCATIONS));
         } else {
-            // Fall back to the list, which also lets them pick this option again.
-            latestChoice.current = "manual";
-            setParkrunChoice("manual");
+            // Keep the list on show if it already holds parkruns, as they will be on the pass.
+            const fallback = selectedLocations.length > 0 ? "manual" : undefined;
+            latestChoice.current = fallback;
+            setParkrunChoice(fallback);
         }
     }
 
@@ -196,21 +210,27 @@ export function App() {
                 </Row>
                 <Row style={{ marginBottom: "10px" }}>
                     <Col sm={{ span: 12 }}>
-                        <fieldset aria-describedby="parkrun-choice-help">
+                        <fieldset>
                             <legend className="section-heading">Show pass on home screen <span>(optional)</span></legend>
-                            <p id="parkrun-choice-help">Your pass can appear by itself when you arrive, so you don't have to look for it.</p>
-                            {navigator.geolocation && (
+                            {!locationUnavailable && (
                                 <>
+                                    <p className="section-help">Your pass can appear by itself when you arrive, so you don't have to look for it.</p>
                                     <Form.Check type="radio" name="parkrun-choice" id="nearest" label="at my 10 nearest parkruns"
                                         disabled={!remoteLocations} checked={parkrunChoice === "nearest"} onChange={() => chooseParkruns("nearest")} />
                                     <Form.Check type="radio" name="parkrun-choice" id="nearest-junior" label="at my 10 nearest junior parkruns"
                                         disabled={!remoteLocations} checked={parkrunChoice === "nearest-junior"} onChange={() => chooseParkruns("nearest-junior")} />
+                                    <Form.Check type="radio" name="parkrun-choice" id="manual" label="at parkruns I choose"
+                                        disabled={!remoteLocations} checked={parkrunChoice === "manual"} onChange={() => chooseParkruns("manual")} />
                                 </>
                             )}
-                            <Form.Check type="radio" name="parkrun-choice" id="manual" label="at parkruns I choose"
-                                disabled={!remoteLocations} checked={parkrunChoice === "manual"} onChange={() => chooseParkruns("manual")} />
+                            {locationUnavailable && !isLocating && (
+                                <div role="alert">
+                                    We can't find your nearest parkruns without your location.
+                                    {navigator.geolocation && <>{" "}Allow location access for this site, then <Button className="inline-link" disabled={!remoteLocations} onClick={() => chooseParkruns("nearest")} variant="link">try again</Button>.</>}
+                                    {parkrunChoice !== "manual" && <>{" "}You can also <Button className="inline-link" disabled={!remoteLocations} onClick={() => chooseParkruns("manual")} variant="link">choose parkruns yourself</Button>.</>}
+                                </div>
+                            )}
                         </fieldset>
-                        {locationError && <div role="alert" className="location-error">{locationError}</div>}
                         {isLocating && <div role="status">Finding your location...</div>}
                         {parkrunChoice && !isLocating && (
                             <div className="chosen-parkruns">
@@ -234,7 +254,7 @@ export function App() {
                             }}
                             isLoading={isLoadingLocations}
                         />
-                                {parkrunChoice === "manual" && navigator.geolocation && !locationsWithProximity && (
+                                {parkrunChoice === "manual" && !locationUnavailable && !locationsWithProximity && (
                                     <Button onClick={sortByNearest} variant="link">Sort the list by nearest</Button>
                                 )}
                             </div>
