@@ -38,7 +38,8 @@ function required(value, label) {
 }
 
 function isNotFound(error) {
-  return error && typeof error === 'object' && error.code === 404;
+  // The client reports the status as a number or a string depending on version.
+  return Number(error?.status ?? error?.code) === 404;
 }
 
 async function createWalletClient(serviceAccountJsonPath) {
@@ -79,7 +80,6 @@ async function main() {
     '--issuer-id (or ISSUER_ID)',
   );
   const classSuffix = getArg(args, 'class-suffix', 'runpass.parkrun');
-  const reviewStatus = getArg(args, 'review-status', 'UNDER_REVIEW');
   const classId = `${issuerId}.${classSuffix}`;
 
   const client = await createWalletClient(serviceAccountJsonPath);
@@ -89,21 +89,16 @@ async function main() {
     const response = await client.genericclass.insert({
       requestBody: {
         id: classId,
-        reviewStatus,
       },
     });
     const created = response.data;
 
     console.log(`Created Google Wallet Generic class: ${created.id ?? classId}`);
-    console.log(`Review status: ${created.reviewStatus ?? reviewStatus}`);
     console.log('Note: production use still requires Google Wallet publishing approval.');
     return;
   }
 
   console.log(`Google Wallet Generic class already exists: ${classId}`);
-  if (existingClass.reviewStatus) {
-    console.log(`Current review status: ${existingClass.reviewStatus}`);
-  }
 }
 
 main().catch(error => {

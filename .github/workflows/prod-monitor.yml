@@ -1,4 +1,4 @@
-name: monitor prod apple passbook
+name: monitor prod wallet passes
 
 on:
   workflow_dispatch: {}
@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/prod-monitor.yml
       - scripts/check-apple-passbook.sh
+      - scripts/check-google-wallet.sh
       - scripts/test-check-apple-passbook.sh
       - cloudflare-worker/src/assets/apple-root-ca.pem
       - cloudflare-worker/src/assets/wwdr.pem
@@ -17,10 +18,15 @@ permissions:
 
 jobs:
   monitor:
-    name: Apple Wallet production monitor
+    name: Wallet production monitor
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
       - name: Check Apple Wallet production passbook
         run: ./scripts/check-apple-passbook.sh
+
+      # Skipped on pull requests: a PR may be what fixes or first ships the route.
+      - name: Check Google Wallet production redirect
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        run: ./scripts/check-google-wallet.sh

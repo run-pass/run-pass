@@ -4,7 +4,7 @@
   "private": true,
   "description": "Google Wallet setup helpers for run-pass.",
   "type": "module",
-  "main": "upsert-class.mjs",
+  "main": "create-class.mjs",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },

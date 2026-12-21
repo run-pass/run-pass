@@ -56,8 +56,8 @@ Next manual step (cannot be fully scripted):
 
 Then continue with:
 1. npm ci --prefix scripts/google-wallet
-2. scripts/google-wallet/upsert-class.mjs (create/update the Generic class)
-3. scripts/google-wallet/set-wrangler-secrets.sh (upload Worker secrets)
+2. scripts/google-wallet/create-class.mjs (create the Generic class)
+3. scripts/google-wallet/set-wrangler-secrets.sh (upload the private key)
 
 Service account email:
   $SERVICE_ACCOUNT_EMAIL

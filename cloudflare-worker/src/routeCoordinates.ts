@@ -319,9 +319,10 @@ export function toApplePassLocation(location: ResolvedPassLocation) {
   }
 }
 
+// Four decimal places is about ten metres, and keeps the save link short.
 export function toGoogleMerchantLocation(location: ResolvedPassLocation) {
   return {
-    latitude: location.latitude,
-    longitude: location.longitude,
+    latitude: Number(location.latitude.toFixed(4)),
+    longitude: Number(location.longitude.toFixed(4)),
   }
 }

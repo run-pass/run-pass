@@ -206,6 +206,7 @@ export function App() {
                                 value={parkRunId}
                                 onChange={(e) => setParkRunId(e.target.value.replace(/\D/g, ''))}
                                 placeholder="parkrun ID (omit the A)"
+                                maxLength={10}
                                 aria-label="parkrun ID"
                                 aria-describedby="basic-addon1"
                                 inputMode="numeric"
@@ -226,6 +227,7 @@ export function App() {
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                                 placeholder="Name"
+                                maxLength={50}
                                 aria-label="name"
                                 aria-describedby="basic-addon1"
                             />
@@ -289,21 +291,21 @@ export function App() {
                 <Row style={{ marginBottom: "10px" }}>
                     <Col sm={{ span: 12 }}>
                         <div className="wallet-buttons">
-                        {showAppleWallet && (
-                            <Button
-                                disabled={isLoadingLocations || !parkRunId}
-                                variant="success"
-                                onClick={() => goToWallet("passbook")}>Add to Apple Wallet</Button>
-                        )}
-                        {showGoogleWallet && (
-                            <button
-                                type="button"
-                                className="google-wallet-button"
-                                disabled={isLoadingLocations || !parkRunId}
-                                onClick={() => goToWallet("google-wallet")}>
-                                <img src={addToGoogleWallet} alt="Add to Google Wallet" />
-                            </button>
-                        )}
+                            {showAppleWallet && (
+                                <Button
+                                    disabled={isLoadingLocations || !parkRunId}
+                                    variant="success"
+                                    onClick={() => goToWallet("passbook")}>Add to Apple Wallet</Button>
+                            )}
+                            {showGoogleWallet && (
+                                <button
+                                    type="button"
+                                    className="google-wallet-button"
+                                    disabled={isLoadingLocations || !parkRunId}
+                                    onClick={() => goToWallet("google-wallet")}>
+                                    <img src={addToGoogleWallet} alt="Add to Google Wallet" />
+                                </button>
+                            )}
                         </div>
                     </Col>
                 </Row>

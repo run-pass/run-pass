@@ -5,8 +5,9 @@ import icon from './assets/icon.png'
 import { pass } from './assets/pass'
 import wwdr from './assets/wwdr.pem'
 import type { Env } from './bindings'
-import { buildGoogleWalletSaveLink } from './googleWallet'
+import { buildGoogleWalletSaveLink, getGoogleWalletConfig } from './googleWallet'
 import { getEventsJson } from './locationMapping'
+import { BadRequestError, parsePassRequest } from './passRequest'
 import {
   resolvePassLocationsForPass,
   toApplePassLocation,
@@ -16,40 +17,14 @@ type AppBindings = {
   Bindings: Env
 }
 
-type PassRequest = {
-  barcode: string
-  name?: string
-  locations: string[]
-}
-
-function parsePassRequest(reqUrl: URL): PassRequest {
-  const rawBarcode = reqUrl.searchParams.get('barcode')
-  const rawName = reqUrl.searchParams.get('name')
-  const barcode = rawBarcode ? rawBarcode.trim() : undefined
-  const name = rawName && rawName.trim() ? rawName.trim() : undefined
-  const locations = reqUrl.searchParams
-    .getAll('locations')
-    .map(loc => loc.trim())
-    .filter(Boolean)
-
-  if (!barcode) {
-    throw new Error('Missing required query param: barcode')
+async function resolveLocations(locationIds: string[]) {
+  // Most passes have no locations; don't make them depend on parkrun being up.
+  if (locationIds.length === 0) {
+    return []
   }
 
-  return { barcode, name, locations }
-}
-
-// Shared by both wallet routes so a bad request is a 400 rather than a 500.
-function walletErrorResponse(err: unknown): Response {
-  const message =
-    err instanceof Error ? err.message : 'Failed to build wallet pass'
-  const status =
-    message.startsWith('Missing required query param') ||
-    message.startsWith('Google Wallet is not configured')
-      ? 400
-      : 500
-
-  return new Response(message, { status })
+  const { data: eventsJson } = await getEventsJson()
+  return resolvePassLocationsForPass(locationIds, eventsJson)
 }
 
 const app = new Hono<AppBindings>()
@@ -57,18 +32,8 @@ const app = new Hono<AppBindings>()
 app.get('/github', c => c.redirect('https://github.com/run-pass/run-pass/', 307))
 
 app.get('/passbook', async c => {
-  let parsed: PassRequest
-  try {
-    parsed = parsePassRequest(new URL(c.req.url))
-  } catch (err) {
-    return walletErrorResponse(err)
-  }
-  const { barcode, name, locations } = parsed
-  const { data: eventsJson } = await getEventsJson()
-  const resolvedLocations = await resolvePassLocationsForPass(
-    locations,
-    eventsJson,
-  )
+  const { barcode, name, locations } = parsePassRequest(new URL(c.req.url))
+  const resolvedLocations = await resolveLocations(locations)
 
   if (c.env.RUNPASS_TEST_PKPASS) {
     return new Response(c.env.RUNPASS_TEST_PKPASS, {
@@ -119,14 +84,11 @@ app.get('/passbook', async c => {
 })
 
 app.get('/google-wallet', async c => {
-  try {
-    const passRequest = parsePassRequest(new URL(c.req.url))
-    const saveLink = await buildGoogleWalletSaveLink(passRequest, c.env)
+  const passRequest = parsePassRequest(new URL(c.req.url))
+  const config = getGoogleWalletConfig(c.env)
+  const locations = await resolveLocations(passRequest.locations)
 
-    return c.redirect(saveLink, 302)
-  } catch (err) {
-    return walletErrorResponse(err)
-  }
+  return c.redirect(await buildGoogleWalletSaveLink(passRequest, config, locations), 302)
 })
 
 app.get('/events.json', async c => {
@@ -151,6 +113,15 @@ app.get('/events.json', async c => {
       ...(etag ? { ETag: etag } : {}),
     },
   })
+})
+
+app.onError((err, c) => {
+  if (err instanceof BadRequestError) {
+    return c.text(err.message, 400)
+  }
+
+  console.error(err)
+  return c.text('Something went wrong. Please try again later.', 500)
 })
 
 app.notFound(() => new Response('Not Found.', { status: 404 }))

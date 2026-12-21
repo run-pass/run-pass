@@ -10,7 +10,7 @@ usage() {
   cat <<EOF
 Usage: $(basename "$0") [--url URL] [--barcode BARCODE]
 
-Checks the production Google Wallet endpoint by validating:
+Checks the Google Wallet endpoint (production by default) by validating:
 - HTTP 302
 - Location header points at the Google Wallet save URL
 
@@ -93,7 +93,7 @@ main() {
   [[ "$location" == "$EXPECTED_LOCATION_PREFIX"* ]] ||
     fail "expected Location to start with $EXPECTED_LOCATION_PREFIX, got $location"
 
-  echo "PASS: Google Wallet production endpoint returned a Google save redirect"
+  echo "PASS: $GOOGLE_WALLET_URL returned a Google save redirect"
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
