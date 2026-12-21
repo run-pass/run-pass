@@ -49,6 +49,11 @@ section {
   margin-bottom: 24px;
 }
 
+.submit-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
 footer {
   margin-top: 32px;
   margin-bottom: 24px;
@@ -62,29 +67,24 @@ footer {
   margin-bottom: 4px;
 }
 
-.step-badge {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 2px 8px;
-  border: 1px solid #6c757d;
-  border-radius: 999px;
-  color: #5c636a;
-  font-size: 0.75rem;
-  font-weight: 600;
-  line-height: 1.3;
-  vertical-align: middle;
+.step-label {
+  margin-left: 4px;
+  color: #6c757d;
+  font-size: 0.8125rem;
+  font-weight: 400;
 }
 
-.step-badge-required {
-  border-color: #0d6efd;
-  background: #0d6efd;
-  color: #fff;
+.step-label-required {
+  color: #0a58ca;
 }
 
 @media (prefers-color-scheme: dark) {
-  .step-badge:not(.step-badge-required) {
-    border-color: #8b949e;
-    color: #b1bac4;
+  .step-label {
+    color: #8b949e;
+  }
+
+  .step-label-required {
+    color: #8ab4f8;
   }
 }
 
@@ -110,12 +110,6 @@ fieldset .form-check {
 .chosen-parkruns .btn-link {
   padding-left: 0;
   padding-right: 0;
-}
-
-.btn.inline-link {
-  padding: 0;
-  border: 0;
-  vertical-align: baseline;
 }
 
 @media (prefers-color-scheme: dark) {

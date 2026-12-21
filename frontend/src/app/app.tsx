@@ -169,7 +169,7 @@ export function App() {
                     </p>
                 </header>
                 <section>
-                    <label className="section-heading" htmlFor="parkrun-id">Your parkrun ID <span className="step-badge step-badge-required">Required</span></label>
+                    <label className="section-heading" htmlFor="parkrun-id">Your parkrun ID <span className="step-label step-label-required">Required</span></label>
                     <p className="section-help" id="parkrun-id-help">
                         The number after the letter "A" below your barcode. Can't find it? parkrun has <a target="_blank" href="https://support.parkrun.com/hc/en-us/articles/205632182-2-1-How-do-I-access-my-parkrun-profile">instructions</a>.
                     </p>
@@ -187,7 +187,7 @@ export function App() {
                     </InputGroup>
                 </section>
                 <section>
-                    <label className="section-heading" htmlFor="name">Name on pass <span className="step-badge">Optional</span></label>
+                    <label className="section-heading" htmlFor="name">Name on pass <span className="step-label">Optional</span></label>
                     <p className="section-help" id="name-help">Useful if you keep more than one pass on your phone.</p>
                     <FormControl
                         id="name"
@@ -199,7 +199,7 @@ export function App() {
                 </section>
                 <section>
                     <fieldset>
-                        <legend className="section-heading">Show pass on home screen <span className="step-badge">Optional</span></legend>
+                        <legend className="section-heading">Show pass on home screen <span className="step-label">Optional</span></legend>
                         {!locationUnavailable && (
                             <>
                                 <p className="section-help">Your pass can appear by itself when you arrive, so you don't have to look for it.</p>
@@ -214,7 +214,7 @@ export function App() {
                         {locationUnavailable && !isLocating && (
                             <div role="status">
                                 Choose the parkruns where your pass should appear.
-                                {navigator.geolocation && <>{" "}To find your nearest ones instead, allow location access for this site, then <Button className="inline-link" disabled={!remoteLocations} onClick={() => chooseParkruns("nearest")} variant="link">try again</Button>.</>}
+                                {navigator.geolocation && <>{" "}To find your nearest ones instead, allow location access for this site, then refresh the page.</>}
                             </div>
                         )}
                     </fieldset>
@@ -247,10 +247,12 @@ export function App() {
                         </div>
                     )}
                 </section>
-                <Button
-                    disabled={isLoadingLocations || !parkRunId}
-                    variant="success"
-                    onClick={goToPass}>Generate Pass</Button>
+                <div className="submit-row">
+                    <Button
+                        disabled={isLoadingLocations || !parkRunId}
+                        variant="success"
+                        onClick={goToPass}>Generate Pass</Button>
+                </div>
                 <footer>
                     Issues or feedback? <a target="_blank" href="https://github.com/run-pass/run-pass/issues/new">Create an issue on GitHub</a> or <a target="_blank" href="mailto:billy.trend@gmail.com">send me an email</a>.
                 </footer>
