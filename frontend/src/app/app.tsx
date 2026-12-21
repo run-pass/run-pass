@@ -45,7 +45,13 @@ export function App() {
     // Spot a visitor who has already blocked location. This never prompts.
     useEffect(() => {
         let status: PermissionStatus;
-        const update = () => setLocationUnavailable(status.state === "denied");
+        const update = () => {
+            const denied = status.state === "denied";
+            setLocationUnavailable(denied);
+            if (denied) {
+                setParkrunChoice(current => current ?? "manual");
+            }
+        };
 
         navigator.geolocation && navigator.permissions?.query({ name: "geolocation" }).then(result => {
             status = result;
@@ -59,7 +65,7 @@ export function App() {
     // Use remoteLocations only; do not fallback to local asset
     const locations = locationsWithProximity || (remoteLocations ? remoteLocations.sort((a, b) => (a.properties.EventShortName > b.properties.EventShortName ? 1 : -1)) : []);
 
-    // Resolves to undefined, and collapses the options to a message, if we can't locate them.
+    // Resolves to undefined, and leaves just the list, if we can't locate them.
     const sortByNearest = async () => {
         if (locationsWithProximity) {
             return locationsWithProximity;
@@ -99,10 +105,9 @@ export function App() {
             const series = choice === "nearest" ? ADULT_SERIES : JUNIOR_SERIES;
             setSelectedLocations(nearest.filter(loc => loc.properties.seriesid === series).slice(0, MAX_LOCATIONS));
         } else {
-            // Keep the list on show if it already holds parkruns, as they will be on the pass.
-            const fallback = selectedLocations.length > 0 ? "manual" : undefined;
-            latestChoice.current = fallback;
-            setParkrunChoice(fallback);
+            // The list is all that works without location.
+            latestChoice.current = "manual";
+            setParkrunChoice("manual");
         }
     }
 
@@ -224,15 +229,14 @@ export function App() {
                                 </>
                             )}
                             {locationUnavailable && !isLocating && (
-                                <div role="alert">
-                                    We can't find your nearest parkruns without your location.
-                                    {navigator.geolocation && <>{" "}Allow location access for this site, then <Button className="inline-link" disabled={!remoteLocations} onClick={() => chooseParkruns("nearest")} variant="link">try again</Button>.</>}
-                                    {parkrunChoice !== "manual" && <>{" "}You can also <Button className="inline-link" disabled={!remoteLocations} onClick={() => chooseParkruns("manual")} variant="link">choose parkruns yourself</Button>.</>}
+                                <div role="status">
+                                    Choose the parkruns where your pass should appear.
+                                    {navigator.geolocation && <>{" "}To find your nearest ones instead, allow location access for this site, then <Button className="inline-link" disabled={!remoteLocations} onClick={() => chooseParkruns("nearest")} variant="link">try again</Button>.</>}
                                 </div>
                             )}
                         </fieldset>
                         {isLocating && <div role="status">Finding your location...</div>}
-                        {parkrunChoice && !isLocating && (
+                        {(parkrunChoice || locationUnavailable) && !isLocating && (
                             <div className="chosen-parkruns">
                         <Select
                             isMulti

@@ -113,3 +113,8 @@ fieldset .form-check {
     border-color: #444 !important;
   }
 }
+
+/* The input rule above would otherwise cover the first letter of the placeholder. */
+input[role="combobox"] {
+  background: transparent !important;
+}
