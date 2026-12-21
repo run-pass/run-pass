@@ -5,6 +5,7 @@ import { Button, Col, Container, FormControl, InputGroup, Row } from "react-boot
 import Select from "react-select";
 import "./darkmode.css";
 import { API_BASE } from "../apiBase";
+import addToGoogleWallet from "../assets/add_to_google_wallet_en_GB.svg";
 
 type WalletPlatform = "android" | "ios" | "desktop";
 type WalletEndpoint = "passbook" | "google-wallet";
@@ -287,6 +288,7 @@ export function App() {
                 </Row>
                 <Row style={{ marginBottom: "10px" }}>
                     <Col sm={{ span: 12 }}>
+                        <div className="wallet-buttons">
                         {showAppleWallet && (
                             <Button
                                 disabled={isLoadingLocations || !parkRunId}
@@ -294,12 +296,15 @@ export function App() {
                                 onClick={() => goToWallet("passbook")}>Add to Apple Wallet</Button>
                         )}
                         {showGoogleWallet && (
-                            <Button
-                                style={{ marginLeft: showAppleWallet ? "10px" : "0" }}
+                            <button
+                                type="button"
+                                className="google-wallet-button"
                                 disabled={isLoadingLocations || !parkRunId}
-                                variant="success"
-                                onClick={() => goToWallet("google-wallet")}>Add to Google Wallet</Button>
+                                onClick={() => goToWallet("google-wallet")}>
+                                <img src={addToGoogleWallet} alt="Add to Google Wallet" />
+                            </button>
                         )}
+                        </div>
                     </Col>
                 </Row>
             </Container >
