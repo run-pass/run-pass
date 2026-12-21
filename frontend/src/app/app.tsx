@@ -16,12 +16,31 @@ function getWalletPlatform(): WalletPlatform {
         return "android";
     }
 
-    if (/iPad|iPhone|iPod/i.test(userAgent)) {
+    // iPadOS Safari reports itself as a Mac by default; no real Mac has a
+    // multi-touch screen, so touch points tell the two apart.
+    const isIPadOS = /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
+
+    if (/iPad|iPhone|iPod/i.test(userAgent) || isIPadOS) {
         return "ios";
     }
 
     return "desktop";
 }
+
+const PLATFORM_COPY: Record<WalletPlatform, { device: string; locations: string }> = {
+    ios: {
+        device: "your iPhone",
+        locations: "Apple Wallet allows you to set up to 10 relevant locations which will cause the pass to show up on your lock screen when you are near that location.",
+    },
+    android: {
+        device: "your Android phone",
+        locations: "Google Wallet allows you to set up to 10 relevant locations so it can remind you about the pass when you are near that location.",
+    },
+    desktop: {
+        device: "your iPhone or Android phone",
+        locations: "Apple Wallet and Google Wallet allow you to set up to 10 relevant locations so your phone can bring up the pass when you are near that location.",
+    },
+};
 
 export function App() {
     const [parkRunId, setParkRunId] = useState("");
@@ -112,6 +131,7 @@ export function App() {
     }
 
     const walletPlatform = getWalletPlatform();
+    const copy = PLATFORM_COPY[walletPlatform];
     // Apple Wallet everywhere except Android; Google Wallet everywhere except iOS.
     // Desktop shows both.
     const showGoogleWallet = walletPlatform !== "ios";
@@ -169,7 +189,7 @@ export function App() {
                 </Row>
                 <Row style={{ marginBottom: "10px" }}>
                     <Col sm={{ span: 12 }}>
-                        parkrun now <a target="_blank" href="https://blog.parkrun.com/uk/2021/11/22/scanning-from-mobile-devices/">accepts digital barcodes</a>. This app allows you to create a pass for your iPhone that has your parkrun barcode on it. If you have an issues or feedback, please <a target="_blank" href="https://github.com/run-pass/run-pass/issues/new">create an issue on github</a> or <a target="_blank" href="mailto:billy.trend@gmail.com">send me an email</a>.
+                        parkrun now <a target="_blank" href="https://blog.parkrun.com/uk/2021/11/22/scanning-from-mobile-devices/">accepts digital barcodes</a>. This app allows you to create a pass for {copy.device} that has your parkrun barcode on it. If you have an issues or feedback, please <a target="_blank" href="https://github.com/run-pass/run-pass/issues/new">create an issue on github</a> or <a target="_blank" href="mailto:billy.trend@gmail.com">send me an email</a>.
                     </Col>
                 </Row>
                 <Row style={{ marginBottom: "10px" }}>
@@ -215,7 +235,7 @@ export function App() {
                 </Row>
                 <Row style={{ marginBottom: "10px" }}>
                     <Col sm={{ span: 12 }}>
-                        <b>Optional step:</b> passbook allows you to set up to 10 relevant locations which will cause the pass to show up on your homescreen when you are near that location. If you would like this functionality please add up to 10 parkruns to your pass.
+                        <b>Optional step:</b> {copy.locations} If you would like this functionality please add up to 10 parkruns to your pass.
                     </Col>
                 </Row>
                 {navigator.geolocation && (
