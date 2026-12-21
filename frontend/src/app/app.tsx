@@ -1,8 +1,8 @@
-import * as haversine from "haversine";
 import * as React from "react";
 import { useEffect, useState } from "react";
 import { Button, Col, Container, FormControl, InputGroup, Row } from "react-bootstrap";
 import Select from "react-select";
+import { ADULT_SERIES, JUNIOR_SERIES, MAX_LOCATIONS, sortByDistanceFromMe } from "./parkruns";
 import "./darkmode.css";
 import { API_BASE } from "../apiBase";
 
@@ -13,6 +13,8 @@ export function App() {
     const [selectedLocations, setSelectedLocations] = useState([]);
     const [isLoadingLocations, setIsLoadingLocations] = useState(false);
     const [remoteLocations, setRemoteLocations] = useState(undefined);
+    const [isLocating, setIsLocating] = useState(false);
+    const [locationError, setLocationError] = useState("");
 
     useEffect(() => {
         async function fetchLocations() {
@@ -39,43 +41,34 @@ export function App() {
     // Use remoteLocations only; do not fallback to local asset
     const locations = locationsWithProximity || (remoteLocations ? remoteLocations.sort((a, b) => (a.properties.EventShortName > b.properties.EventShortName ? 1 : -1)) : []);
 
-    const addProximity = async () => {
-        try {
-            const currentPos: GeolocationPosition = await new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject));
-            if (!remoteLocations) return [];
-            return remoteLocations
-                .map(pr => ({ ...pr, proximity: haversine({ longitude: currentPos.coords.longitude, latitude: currentPos.coords.latitude }, { longitude: pr.geometry.coordinates[0], latitude: pr.geometry.coordinates[1] }) }))
-                .sort((a, b) => a.proximity - b.proximity)
-        } catch (e) {
-            alert(`Couldn't get location: ${e?.message}`)
-        }
-    }
-
-    const getLocationsWithProximity = async () => {
+    // Resolves to undefined, with a message on the page, if we can't locate them.
+    const sortByNearest = async () => {
         if (locationsWithProximity) {
-            return locationsWithProximity
+            return locationsWithProximity;
         }
 
-        setIsLoadingLocations(true);
-
-        const locs = await addProximity();
-
-        setLocationsWithProximity(locs);
-
-        setIsLoadingLocations(false);
-
-        return locs
+        setIsLocating(true);
+        setLocationError("");
+        try {
+            const nearest = await sortByDistanceFromMe(remoteLocations);
+            setLocationsWithProximity(nearest);
+            return nearest;
+        } catch (e) {
+            console.error("Error getting location:", e);
+            setLocationError("We couldn't get your location. Allow location access for this site and try again, or choose your parkruns from the list below.");
+            return undefined;
+        } finally {
+            setIsLocating(false);
+        }
     }
 
-    const setToTop10 = async (seriesId: number) => {
-        const locs = await getLocationsWithProximity();
+    const selectNearest = async (seriesId: number) => {
+        const nearest = await sortByNearest();
 
-        setSelectedLocations(locs.filter(loc => loc.properties.seriesid === seriesId).slice(0, 10))
+        if (nearest) {
+            setSelectedLocations(nearest.filter(loc => loc.properties.seriesid === seriesId).slice(0, MAX_LOCATIONS));
+        }
     }
-
-    const setToTop10Adult = setToTop10.bind(null, 1)
-
-    const setToTop10Junior = setToTop10.bind(null, 2)
 
     const goToPass = () => {
         const locations: string = selectedLocations.map(d => d.properties.eventname).join("&locations=");
@@ -187,16 +180,17 @@ export function App() {
                 {navigator.geolocation && (
                     <Row style={{ marginBottom: "10px" }}>
                         <Col sm={{ span: 12 }}>
-                            <div style={{ display: "flex", flexDirection: "row", gap: "10px", width: "100%" }}>
-                                <Button onClick={setToTop10Adult} variant="outline-secondary">Use my 10 closest adult parkruns</Button>
-                                <Button onClick={setToTop10Junior} variant="outline-secondary">Use my 10 closest junior parkruns</Button>
-                                <Button onClick={async () => {
-                                    setIsLoadingLocations(true);
-                                    const locs = await addProximity();
-                                    setLocationsWithProximity(locs);
-                                    setIsLoadingLocations(false);
-                                }} variant="outline-secondary">Sort by nearest</Button>
+                            <Button
+                                disabled={!remoteLocations || isLocating}
+                                onClick={() => selectNearest(ADULT_SERIES)}
+                                variant="primary">
+                                {isLocating ? "Finding your location..." : "Remind me at my 10 nearest parkruns"}
+                            </Button>
+                            <div className="nearest-alternatives">
+                                <Button disabled={!remoteLocations || isLocating} onClick={() => selectNearest(JUNIOR_SERIES)} variant="link">Use my 10 nearest junior parkruns</Button>
+                                <Button disabled={!remoteLocations || isLocating} onClick={sortByNearest} variant="link">Sort the list by nearest</Button>
                             </div>
+                            {locationError && <div role="alert" className="location-error">{locationError}</div>}
                         </Col>
                     </Row>
                 )}
@@ -206,18 +200,15 @@ export function App() {
                             <div style={{ flex: 1, minWidth: 0 }}>
                                 <Select
                                     isMulti
-                                    options={locations.map((pr, i) => ({ value: i, label: pr.properties.EventShortName }))}
-                                    value={selectedLocations.map(sel => {
-                                        const idx = locations.findIndex(l => l === sel);
-                                        return { value: idx, label: sel.properties.EventShortName };
-                                    })}
+                                    options={locations.map(pr => ({ value: pr.properties.eventname, label: pr.properties.EventShortName }))}
+                                    value={selectedLocations.map(sel => ({ value: sel.properties.eventname, label: sel.properties.EventShortName }))}
                                     onChange={opts => {
-                                        const indices = (opts || []).map(opt => opt.value).slice(0, 10);
-                                        setSelectedLocations(indices.map(i => locations[i]));
+                                        const eventnames = (opts || []).map(opt => opt.value).slice(0, MAX_LOCATIONS);
+                                        setSelectedLocations(eventnames.map(eventname => locations.find(loc => loc.properties.eventname === eventname)));
                                     }}
                                     closeMenuOnSelect={false}
-                                    isOptionDisabled={() => selectedLocations.length >= 10}
-                                    placeholder="Select up to 10 parkruns..."
+                                    isOptionDisabled={() => selectedLocations.length >= MAX_LOCATIONS}
+                                    placeholder="Or choose up to 10 parkruns..."
                                     aria-label="Select parkruns"
                                     maxMenuHeight={300}
                                     styles={{

@@ -36,6 +36,39 @@ input, select, textarea, .form-control, .form-select {
   color: #fff !important;
 }
 
+.btn-primary {
+  color: #fff !important;
+}
+
+.btn-link {
+  color: #0d6efd !important;
+}
+
+.nearest-alternatives {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 20px;
+}
+
+.nearest-alternatives .btn {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.location-error {
+  color: #b02a37;
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-link {
+    color: #6ea8fe !important;
+  }
+
+  .location-error {
+    color: #ea868f;
+  }
+}
+
 .btn-outline-secondary {
   border-color: #888 !important;
 }
