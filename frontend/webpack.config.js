@@ -38,7 +38,7 @@ module.exports = {
         use: ["style-loader", "css-loader"],
       },
       {
-        test: /\.(png|svg)$/,
+        test: /\.svg$/,
         type: "asset/resource",
       },
     ],

@@ -190,7 +190,7 @@ fieldset .form-check {
   gap: 8px;
 }
 
-.wallet-button {
+.google-wallet-button {
   margin: 8px 0;
   padding: 0;
   border: 0;
@@ -199,24 +199,15 @@ fieldset .form-check {
   line-height: 0;
 }
 
-.wallet-button img {
+.google-wallet-button img {
   height: 48px;
 }
 
-/* Apple's image has a white background, so trim it to the edge of the badge. */
-.apple-wallet-badge {
-  border-radius: 10px;
-}
-
-.apple-wallet-badge img {
-  clip-path: inset(1.4px 1.4px 0 0 round 10.5px);
-}
-
-.wallet-button:disabled {
+.google-wallet-button:disabled {
   opacity: 0.65;
 }
 
-.wallet-button:focus-visible {
+.google-wallet-button:focus-visible {
   outline: 3px solid #2563eb;
   outline-offset: 2px;
 }

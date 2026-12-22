@@ -5,9 +5,7 @@ import Select from "react-select";
 import { ADULT_SERIES, JUNIOR_SERIES, MAX_LOCATIONS, sortByDistanceFromMe } from "./parkruns";
 import "./darkmode.css";
 import { API_BASE } from "../apiBase";
-import addToAppleWalletBadge from "../assets/Add_to_Apple_Wallet_rgb_US-UK.png";
 import addToGoogleWallet from "../assets/add_to_google_wallet_en_GB.svg";
-import addToGoogleWalletBadge from "../assets/add_to_google_wallet_badge_en_GB.svg";
 
 const SITE_URL = "https://getrunpass.com";
 
@@ -324,28 +322,25 @@ export function App() {
                 </section>
                 <div className="submit-row">
                     <div className="wallet-buttons">
-                        {walletPlatform === "ios" && (
+                        {walletPlatform !== "android" && (
                             <Button
                                 disabled={!parkRunId}
                                 variant="success"
-                                onClick={() => goToWallet("passbook")}>Generate Pass</Button>
+                                onClick={() => goToWallet("passbook")}>{walletPlatform === "ios" ? "Generate Pass" : "Add to Apple Wallet"}</Button>
                         )}
                         {walletPlatform === "desktop" && (
-                            <button
-                                type="button"
-                                className="wallet-button apple-wallet-badge"
+                            <Button
                                 disabled={!parkRunId}
-                                onClick={() => goToWallet("passbook")}>
-                                <img src={addToAppleWalletBadge} alt="Add to Apple Wallet" />
-                            </button>
+                                variant="success"
+                                onClick={() => goToWallet("google-wallet")}>Add to Google Wallet</Button>
                         )}
-                        {walletPlatform !== "ios" && (
+                        {walletPlatform === "android" && (
                             <button
                                 type="button"
-                                className="wallet-button"
+                                className="google-wallet-button"
                                 disabled={!parkRunId}
                                 onClick={() => goToWallet("google-wallet")}>
-                                <img src={walletPlatform === "desktop" ? addToGoogleWalletBadge : addToGoogleWallet} alt="Add to Google Wallet" />
+                                <img src={addToGoogleWallet} alt="Add to Google Wallet" />
                             </button>
                         )}
                     </div>
