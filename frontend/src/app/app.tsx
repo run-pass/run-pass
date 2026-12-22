@@ -5,10 +5,50 @@ import Select from "react-select";
 import { ADULT_SERIES, JUNIOR_SERIES, MAX_LOCATIONS, sortByDistanceFromMe } from "./parkruns";
 import "./darkmode.css";
 import { API_BASE } from "../apiBase";
+import addToGoogleWallet from "../assets/add_to_google_wallet_en_GB.svg";
 
 const SITE_URL = "https://getrunpass.com";
 
 type ParkrunChoice = "nearest" | "nearest-junior" | "manual";
+
+type WalletPlatform = "android" | "ios" | "desktop";
+type WalletEndpoint = "passbook" | "google-wallet";
+
+function getWalletPlatform(): WalletPlatform {
+    const userAgent = navigator.userAgent || "";
+
+    if (/android/i.test(userAgent)) {
+        return "android";
+    }
+
+    // iPadOS Safari reports itself as a Mac by default; no real Mac has a
+    // multi-touch screen, so touch points tell the two apart.
+    const isIPadOS = /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
+
+    if (/iPad|iPhone|iPod/i.test(userAgent) || isIPadOS) {
+        return "ios";
+    }
+
+    return "desktop";
+}
+
+const PLATFORM_COPY: Record<WalletPlatform, { device: string; locationsHeading: string; locationsHelp: string }> = {
+    ios: {
+        device: "your iPhone",
+        locationsHeading: "Show pass on home screen",
+        locationsHelp: "Your pass can appear by itself when you arrive, so you don't have to look for it.",
+    },
+    android: {
+        device: "your Android phone",
+        locationsHeading: "Remind me about my pass",
+        locationsHelp: "Google Wallet can remind you about your pass when you arrive, so you don't have to look for it.",
+    },
+    desktop: {
+        device: "your iPhone or Android phone",
+        locationsHeading: "Show pass on home screen",
+        locationsHelp: "Your phone can bring up your pass when you arrive, so you don't have to look for it.",
+    },
+};
 
 export function App() {
     const [parkRunId, setParkRunId] = useState("");
@@ -115,18 +155,21 @@ export function App() {
         }
     }
 
-    const goToPass = () => {
-        // The pass opens or downloads on top of the page, so this is what they come back to.
+    const goToWallet = (endpoint: WalletEndpoint) => {
+        // The pass opens over the page, or they come back from it, so this is what they see next.
         setIsPassRequested(true);
         setIsLinkCopied(false);
         // Encoded, so that a name can include characters like &.
         const params = new URLSearchParams({ barcode: `A${parkRunId}` });
-        if (name) {
-            params.set("name", name);
+        if (name.trim()) {
+            params.set("name", name.trim());
         }
         selectedLocations.forEach(location => params.append("locations", location.properties.eventname));
-        window.location.href = `${API_BASE}/passbook?${params}`;
+        window.location.href = `${API_BASE}/${endpoint}?${params}`;
     }
+
+    const walletPlatform = getWalletPlatform();
+    const copy = PLATFORM_COPY[walletPlatform];
 
     // Opens the phone's share menu, or copies the link in browsers without one.
     const shareSite = async () => {
@@ -193,7 +236,7 @@ export function App() {
                 <header>
                     <h1 className="h2">🏃 getrunpass.com</h1>
                     <p>
-                        This app allows you to create a pass for your iPhone that has your parkrun barcode on it. parkrun now <a target="_blank" href="https://blog.parkrun.com/uk/2021/11/22/scanning-from-mobile-devices/">accepts digital barcodes</a>.
+                        This app allows you to create a pass for {copy.device} that has your parkrun barcode on it. parkrun now <a target="_blank" href="https://blog.parkrun.com/uk/2021/11/22/scanning-from-mobile-devices/">accepts digital barcodes</a>.
                     </p>
                 </header>
                 <section>
@@ -208,6 +251,7 @@ export function App() {
                             value={parkRunId}
                             onChange={(e) => setParkRunId(e.target.value.replace(/\D/g, ''))}
                             placeholder="parkrun ID (omit the A)"
+                            maxLength={10}
                             aria-describedby="parkrun-id-help"
                             inputMode="numeric"
                             required
@@ -222,15 +266,16 @@ export function App() {
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="Name"
+                        maxLength={50}
                         aria-describedby="name-help"
                     />
                 </section>
                 <section>
                     <fieldset>
-                        <legend className="section-heading">Show pass on home screen <span className="step-label">Optional</span></legend>
+                        <legend className="section-heading">{copy.locationsHeading} <span className="step-label">Optional</span></legend>
                         {!locationUnavailable && (
                             <>
-                                <p className="section-help">Your pass can appear by itself when you arrive, so you don't have to look for it.</p>
+                                <p className="section-help">{copy.locationsHelp}</p>
                                 <Form.Check type="radio" name="parkrun-choice" id="nearest" label="at my 10 nearest parkruns"
                                     disabled={!remoteLocations} checked={parkrunChoice === "nearest"} onChange={() => chooseParkruns("nearest")} />
                                 <Form.Check type="radio" name="parkrun-choice" id="nearest-junior" label="at my 10 nearest junior parkruns"
@@ -276,10 +321,29 @@ export function App() {
                     )}
                 </section>
                 <div className="submit-row">
-                    <Button
-                        disabled={!parkRunId}
-                        variant="success"
-                        onClick={goToPass}>Generate Pass</Button>
+                    <div className="wallet-buttons">
+                        {walletPlatform !== "android" && (
+                            <Button
+                                disabled={!parkRunId}
+                                variant="success"
+                                onClick={() => goToWallet("passbook")}>{walletPlatform === "ios" ? "Generate Pass" : "Add to Apple Wallet"}</Button>
+                        )}
+                        {walletPlatform === "desktop" && (
+                            <Button
+                                disabled={!parkRunId}
+                                variant="success"
+                                onClick={() => goToWallet("google-wallet")}>Add to Google Wallet</Button>
+                        )}
+                        {walletPlatform === "android" && (
+                            <button
+                                type="button"
+                                className="google-wallet-button"
+                                disabled={!parkRunId}
+                                onClick={() => goToWallet("google-wallet")}>
+                                <img src={addToGoogleWallet} alt="Add to Google Wallet" />
+                            </button>
+                        )}
+                    </div>
                 </div>
                 <footer>
                     Issues or feedback? <a target="_blank" href="https://github.com/run-pass/run-pass/issues/new">Create an issue on GitHub</a> or <a target="_blank" href="mailto:billy.trend@gmail.com">send me an email</a>.

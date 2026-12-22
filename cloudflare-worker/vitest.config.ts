@@ -1,5 +1,6 @@
 import { cloudflareTest } from '@cloudflare/vitest-pool-workers'
 import { defineConfig } from 'vitest/config'
+import { GOOGLE_WALLET_TEST_BINDINGS } from './test/googleWalletTestBindings'
 
 export default defineConfig({
   plugins: [
@@ -14,6 +15,7 @@ export default defineConfig({
           SIGNER_KEY_PASSPHRASE: 'test-passphrase',
           PASS_TYPE_IDENTIFIER: 'pass.com.getrunpass.test',
           TEAM_IDENTIFIER: 'TEAMID1234',
+          ...GOOGLE_WALLET_TEST_BINDINGS,
           RUNPASS_TEST_PKPASS: 'test-pkpass',
         },
       },

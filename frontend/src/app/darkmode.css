@@ -180,6 +180,38 @@ fieldset .form-check {
   }
 }
 
+/* Google's brand guidelines: use the supplied artwork unaltered, at least 48px
+   tall, with 8px clear space on every side. */
+.wallet-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.google-wallet-button {
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  line-height: 0;
+}
+
+.google-wallet-button img {
+  height: 48px;
+}
+
+.google-wallet-button:disabled {
+  opacity: 0.65;
+}
+
+.google-wallet-button:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
+
 /* The input rule above would otherwise cover the first letter of the placeholder. */
 input[role="combobox"] {
   background: transparent !important;

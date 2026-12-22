@@ -5,7 +5,9 @@ import icon from './assets/icon.png'
 import { pass } from './assets/pass'
 import wwdr from './assets/wwdr.pem'
 import type { Env } from './bindings'
+import { buildGoogleWalletSaveLink, getGoogleWalletConfig } from './googleWallet'
 import { EVENTS_CACHE_TTL_SECONDS, getEventsJson, toPickerEvents } from './locationMapping'
+import { BadRequestError, parsePassRequest } from './passRequest'
 import {
   resolvePassLocationsForPass,
   toApplePassLocation,
@@ -14,17 +16,6 @@ import { getSignerKey } from './signerKey'
 
 type AppBindings = {
   Bindings: Env
-}
-
-function parsePassbookRequest(reqUrl: URL) {
-  const barcode = reqUrl.searchParams.get('barcode') || ''
-  const name = reqUrl.searchParams.get('name') || undefined
-  const locations = reqUrl.searchParams
-    .getAll('locations')
-    .map(loc => loc.trim())
-    .filter(Boolean)
-
-  return { barcode, name, locations }
 }
 
 async function resolveLocations(locationIds: string[]) {
@@ -42,7 +33,7 @@ const app = new Hono<AppBindings>()
 app.get('/github', c => c.redirect('https://github.com/run-pass/run-pass/', 307))
 
 app.get('/passbook', async c => {
-  const { barcode, name, locations } = parsePassbookRequest(new URL(c.req.url))
+  const { barcode, name, locations } = parsePassRequest(new URL(c.req.url))
   const resolvedLocations = await resolveLocations(locations)
 
   if (c.env.RUNPASS_TEST_PKPASS) {
@@ -92,6 +83,14 @@ app.get('/passbook', async c => {
   })
 })
 
+app.get('/google-wallet', async c => {
+  const passRequest = parsePassRequest(new URL(c.req.url))
+  const config = getGoogleWalletConfig(c.env)
+  const locations = await resolveLocations(passRequest.locations)
+
+  return c.redirect(await buildGoogleWalletSaveLink(passRequest, config, locations), 302)
+})
+
 app.get('/events.json', async c => {
   const { data, etag } = await getEventsJson()
   const reqEtag = c.req.header('if-none-match')
@@ -106,6 +105,15 @@ app.get('/events.json', async c => {
   }
 
   return Response.json(toPickerEvents(data), { headers })
+})
+
+app.onError((err, c) => {
+  if (err instanceof BadRequestError) {
+    return c.text(err.message, 400)
+  }
+
+  console.error(err)
+  return c.text('Something went wrong. Please try again later.', 500)
 })
 
 app.notFound(() => new Response('Not Found.', { status: 404 }))
